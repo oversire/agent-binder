@@ -1,5 +1,7 @@
 # Contributing
 
+CI uses the Xcode of `.xcode-version` (26.0.1). Use the same Xcode.
+
 ## Before you open a pull request
 
 1. Run `swift build -Xswiftc -warnings-as-errors`.
