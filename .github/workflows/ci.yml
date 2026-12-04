@@ -19,15 +19,20 @@ jobs:
           - runner: macos-15
             xcode: "16.4"
           - runner: macos-15
-            xcode: "26.0"
+            xcode: "pinned"
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
-      - run: sudo xcode-select -s /Applications/Xcode_${{ matrix.xcode }}.app
+      - name: Select Xcode
+        run: |
+          x=${{ matrix.xcode }}
+          [ "$x" = pinned ] && x=$(tr -d '[:space:]' < .xcode-version)
+          sudo xcode-select -s "/Applications/Xcode_$x.app"
+          xcodebuild -version
       - uses: actions/cache@v4
         with:
           path: .build
-          key: build-${{ matrix.runner }}-${{ matrix.xcode }}-${{ hashFiles('Package.swift') }}
+          key: build-${{ matrix.runner }}-${{ matrix.xcode }}-${{ matrix.xcode == 'pinned' && hashFiles('.xcode-version') || '' }}-${{ hashFiles('Package.swift') }}
       - run: swift build -Xswiftc -warnings-as-errors
       - run: swift test --parallel
 
@@ -35,21 +40,24 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - run: sudo xcode-select -s /Applications/Xcode_26.0.app
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode_$(tr -d '[:space:]' < .xcode-version).app" && xcodebuild -version
       - run: swift test --sanitize=thread
 
   coverage:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - run: sudo xcode-select -s /Applications/Xcode_26.0.app
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode_$(tr -d '[:space:]' < .xcode-version).app" && xcodebuild -version
       - run: scripts/coverage.sh
 
   lint:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - run: sudo xcode-select -s /Applications/Xcode_26.0.app
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode_$(tr -d '[:space:]' < .xcode-version).app" && xcodebuild -version
       - run: swift format lint --strict -r Sources Tests
       - name: Core target has no dependencies
         run: "! grep -rn '^import MCP' Sources/AgentBinder"
@@ -65,7 +73,8 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - run: sudo xcode-select -s /Applications/Xcode_26.0.app
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode_$(tr -d '[:space:]' < .xcode-version).app" && xcodebuild -version
       - name: Build DocC
         run: |
           xcodebuild docbuild -scheme AgentBinder -destination 'platform=macOS' \
