@@ -16,48 +16,87 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-15
+          # The self-hosted Mac has only the pinned Xcode.
+          - runner: '"macos-15"'
             xcode: "16.4"
-          - runner: macos-15
+          - runner: '["self-hosted","macOS","ARM64"]'
             xcode: "pinned"
-    runs-on: ${{ matrix.runner }}
+    # A pull request from a fork runs on a GitHub runner, never on our machines.
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'macos-15' || fromJSON(matrix.runner) }}
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
+        # DEVELOPER_DIR, not sudo xcode-select: the self-hosted Mac has no sudo without a password.
         run: |
-          x=${{ matrix.xcode }}
-          [ "$x" = pinned ] && x=$(tr -d '[:space:]' < .xcode-version)
-          sudo xcode-select -s "/Applications/Xcode_$x.app"
-          xcodebuild -version
+          v=${{ matrix.xcode }}
+          [ "$v" = pinned ] && v=$(tr -d '[:space:]' < .xcode-version)
+          for app in "/Applications/Xcode_$v.app" /Applications/Xcode.app; do
+            [ "$(defaults read "$app/Contents/version" CFBundleShortVersionString 2>/dev/null)" = "$v" ] || continue
+            echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
+            DEVELOPER_DIR="$app/Contents/Developer" xcodebuild -version
+            exit 0
+          done
+          echo "::error::Xcode $v is not installed."
+          exit 1
       - uses: actions/cache@v4
         with:
           path: .build
-          key: build-${{ matrix.runner }}-${{ matrix.xcode }}-${{ matrix.xcode == 'pinned' && hashFiles('.xcode-version') || '' }}-${{ hashFiles('Package.swift') }}
+          key: build-${{ matrix.xcode }}-${{ matrix.xcode == 'pinned' && hashFiles('.xcode-version') || '' }}-${{ hashFiles('Package.swift') }}
       - run: swift build -Xswiftc -warnings-as-errors
       - run: swift test --parallel
 
   tsan:
-    runs-on: macos-15
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'macos-15' || fromJSON('["self-hosted","macOS","ARM64"]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
-        run: sudo xcode-select -s "/Applications/Xcode_$(tr -d '[:space:]' < .xcode-version).app" && xcodebuild -version
+        # DEVELOPER_DIR, not sudo xcode-select: the self-hosted Mac has no sudo without a password.
+        run: |
+          v=$(tr -d '[:space:]' < .xcode-version)
+          for app in "/Applications/Xcode_$v.app" /Applications/Xcode.app; do
+            [ "$(defaults read "$app/Contents/version" CFBundleShortVersionString 2>/dev/null)" = "$v" ] || continue
+            echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
+            DEVELOPER_DIR="$app/Contents/Developer" xcodebuild -version
+            exit 0
+          done
+          echo "::error::Xcode $v is not installed."
+          exit 1
       - run: swift test --sanitize=thread
 
   coverage:
-    runs-on: macos-15
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'macos-15' || fromJSON('["self-hosted","macOS","ARM64"]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
-        run: sudo xcode-select -s "/Applications/Xcode_$(tr -d '[:space:]' < .xcode-version).app" && xcodebuild -version
+        # DEVELOPER_DIR, not sudo xcode-select: the self-hosted Mac has no sudo without a password.
+        run: |
+          v=$(tr -d '[:space:]' < .xcode-version)
+          for app in "/Applications/Xcode_$v.app" /Applications/Xcode.app; do
+            [ "$(defaults read "$app/Contents/version" CFBundleShortVersionString 2>/dev/null)" = "$v" ] || continue
+            echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
+            DEVELOPER_DIR="$app/Contents/Developer" xcodebuild -version
+            exit 0
+          done
+          echo "::error::Xcode $v is not installed."
+          exit 1
       - run: scripts/coverage.sh
 
   lint:
-    runs-on: macos-15
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'macos-15' || fromJSON('["self-hosted","macOS","ARM64"]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
-        run: sudo xcode-select -s "/Applications/Xcode_$(tr -d '[:space:]' < .xcode-version).app" && xcodebuild -version
+        # DEVELOPER_DIR, not sudo xcode-select: the self-hosted Mac has no sudo without a password.
+        run: |
+          v=$(tr -d '[:space:]' < .xcode-version)
+          for app in "/Applications/Xcode_$v.app" /Applications/Xcode.app; do
+            [ "$(defaults read "$app/Contents/version" CFBundleShortVersionString 2>/dev/null)" = "$v" ] || continue
+            echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
+            DEVELOPER_DIR="$app/Contents/Developer" xcodebuild -version
+            exit 0
+          done
+          echo "::error::Xcode $v is not installed."
+          exit 1
       - run: swift format lint --strict -r Sources Tests
       - name: Core target has no dependencies
         run: "! grep -rn '^import MCP' Sources/AgentBinder"
@@ -70,11 +109,21 @@ jobs:
       - run: scripts/api-check.sh
 
   docs:
-    runs-on: macos-15
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'macos-15' || fromJSON('["self-hosted","macOS","ARM64"]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
-        run: sudo xcode-select -s "/Applications/Xcode_$(tr -d '[:space:]' < .xcode-version).app" && xcodebuild -version
+        # DEVELOPER_DIR, not sudo xcode-select: the self-hosted Mac has no sudo without a password.
+        run: |
+          v=$(tr -d '[:space:]' < .xcode-version)
+          for app in "/Applications/Xcode_$v.app" /Applications/Xcode.app; do
+            [ "$(defaults read "$app/Contents/version" CFBundleShortVersionString 2>/dev/null)" = "$v" ] || continue
+            echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
+            DEVELOPER_DIR="$app/Contents/Developer" xcodebuild -version
+            exit 0
+          done
+          echo "::error::Xcode $v is not installed."
+          exit 1
       - name: Build DocC
         run: |
           xcodebuild docbuild -scheme AgentBinder -destination 'platform=macOS' \
