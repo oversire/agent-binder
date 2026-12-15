@@ -414,6 +414,27 @@ struct MCPRenderTests {
         #expect(cfg["permission"] == nil && cfg.at("mcp", "local") != nil)
     }
 
+    @Test func openCodeNoSessionTitle() async throws {
+        var req = StartRequest(harness: .opencode2, workingDirectory: URL(fileURLWithPath: "/tmp"), binary: sh)
+        req.raw = ["no_session_title": .bool(true)]
+        let l = try await builder().prepare(req, resume: false)
+        let content = try #require(l.environment["OPENCODE_CONFIG_CONTENT"])
+        let cfg = try #require(JSONValue.parse(content))
+        #expect(cfg.at("agents", "title", "disabled") == true)
+        #expect(cfg.at("permission", "edit")?.string == "ask")
+    }
+
+    @Test func openCodeNoSessionTitleInInheritMode() async throws {
+        var req = StartRequest(harness: .opencode2, workingDirectory: URL(fileURLWithPath: "/tmp"), binary: sh)
+        req.permissions = PermissionPolicy(mode: .inherit)
+        req.raw = ["no_session_title": .bool(true)]
+        let l = try await builder().prepare(req, resume: false)
+        let content = try #require(l.environment["OPENCODE_CONFIG_CONTENT"])
+        let cfg = try #require(JSONValue.parse(content))
+        #expect(cfg.at("agents", "title", "disabled") == true)
+        #expect(cfg["permission"] == nil)
+    }
+
     @Test func piNeedsAHome() async throws {
         var req = request(.pi)
         req.mcpServers = [stdioServer]

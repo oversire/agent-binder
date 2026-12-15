@@ -152,14 +152,15 @@ struct LaunchBuilder: Sendable {
     }
 
     // The config content is part of the server fingerprint, so a session never lands on a server that
-    // started for other MCP servers or another permission mode. The inherit mode with no servers keeps
-    // the config of the operator.
+    // started for other MCP servers, another permission mode or the no-title option. The inherit mode
+    // with no servers keeps the config of the operator unless the request sets `no_session_title`.
     private func addOpenCodeConfig(_ req: StartRequest, _ l: inout Launch) {
         guard req.harness == .opencode || req.harness == .opencode2 else { return }
         let permission = req.permissions.openCodePermission
-        guard !req.mcpServers.isEmpty || permission != nil else { return }
+        let noTitle = req.rawBool("no_session_title") == true
+        guard !req.mcpServers.isEmpty || permission != nil || noTitle else { return }
         l.environment["OPENCODE_CONFIG_CONTENT"] = MCPRender.openCodeConfigContent(
-            req.mcpServers, permission: permission)
+            req.mcpServers, permission: permission, noSessionTitle: noTitle)
     }
 
     private func addMCPServers(_ req: StartRequest, _ l: inout Launch) throws {

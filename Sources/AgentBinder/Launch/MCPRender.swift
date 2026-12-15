@@ -79,12 +79,21 @@ public enum MCPRender {
         return JSONValue.object(["mcp": .object(mcp)]).jsonString
     }
 
-    /// The OpenCode config content with a `permission` block. A nil block gives the MCP part only.
-    static func openCodeConfigContent(_ servers: [MCPServer], permission: JSONValue?) -> String {
-        guard let permission, var v = JSONValue.parse(Data(openCodeConfigContent(servers).utf8))?.object else {
+    /// The OpenCode config content with a `permission` block and an optional no-title block.
+    /// A nil permission gives no `permission` key.
+    static func openCodeConfigContent(
+        _ servers: [MCPServer], permission: JSONValue?, noSessionTitle: Bool = false
+    )
+        -> String
+    {
+        guard permission != nil || noSessionTitle,
+            var v = JSONValue.parse(Data(openCodeConfigContent(servers).utf8))?.object
+        else {
             return openCodeConfigContent(servers)
         }
-        v["permission"] = permission
+        if let permission { v["permission"] = permission }
+        // Quirk: OpenCode 2.x removes automatic session titles when `agents.title.disabled` is true.
+        if noSessionTitle { v["agents"] = ["title": ["disabled": true]] }
         return JSONValue.object(v).jsonString
     }
 

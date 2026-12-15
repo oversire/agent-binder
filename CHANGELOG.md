@@ -6,6 +6,10 @@ The project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- OpenCode: the raw option `no_session_title` disables automatic session titles through `OPENCODE_CONFIG_CONTENT`.
+
 ## [0.3.1] - 2026-11-21
 
 ### Fixed

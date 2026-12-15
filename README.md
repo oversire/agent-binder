@@ -163,6 +163,8 @@ Set `StartRequest.oneShot` to write one prompt and close stdin, so the child exi
 
 `allowTools` holds tool name patterns that the library allows with no question in `ask` and `autoEdit`, for example `"mcp__docs__*"`. Codex keeps the sandbox `workspace-write` in each mode, so Codex asks only for actions outside the work folder. The raw override `sandbox` changes it: `read-only` makes Codex ask before each write. OpenCode gets the `permission` block in `OPENCODE_CONFIG_CONTENT`.
 
+The raw override `no_session_title` (`.bool(true)`) applies to `opencode` and `opencode2`. AgentBinder writes `agents.title.disabled: true` in `OPENCODE_CONFIG_CONTENT`, and OpenCode makes no title request for a new session. OpenCode 1.x is not verified. The default is off.
+
 ```swift
 case .permission(let p):
     let ok = p.kind == .read || p.kind == .search
@@ -196,7 +198,7 @@ When the session ends with held prompts, it sends an `error` event with the code
 | `environment` | Values for the child environment. They win on conflict. |
 | `extraArguments` | Arguments after the arguments of the library. |
 | `baseCommand` | An expert override. The library runs this command as it is and adds no flags. |
-| `raw` | Vendor overrides that the typed fields do not cover: `strict_mcp`, `shared_auth`, `approvalPolicy`, `sandbox`, `auth_method`, `acp_auth_method`. |
+| `raw` | Vendor overrides that the typed fields do not cover: `strict_mcp`, `shared_auth`, `approvalPolicy`, `sandbox`, `auth_method`, `acp_auth_method`, `no_session_title`. |
 | `frameLog` | A file that receives each frame in and out as NDJSON (mode 0600). It does not remove secrets. |
 | `fileSystem` | File access for an ACP agent (`fs/readTextFile`, `fs/writeTextFile`). |
 | `onStderr` | Receives each stderr line of the child. |

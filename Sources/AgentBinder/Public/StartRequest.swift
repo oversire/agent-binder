@@ -37,7 +37,9 @@ public struct StartRequest: Sendable {
     /// An expert override. When it is set, the library uses this command as it is and adds no flags.
     public var baseCommand: [String]?
     /// Overrides for one harness that the typed fields do not cover:
-    /// `strict_mcp`, `shared_auth`, `approvalPolicy`, `sandbox`, `auth_method` and `acp_auth_method`.
+    /// `strict_mcp`, `shared_auth`, `approvalPolicy`, `sandbox`, `auth_method`, `acp_auth_method` and
+    /// `no_session_title`. `no_session_title` removes the automatic OpenCode session title: the
+    /// session gets no generated title.
     public var raw: [String: RawValue]
     /// A file that receives each frame in and out as NDJSON. The library makes it with mode 0600.
     /// It does not remove secrets from the frames.
